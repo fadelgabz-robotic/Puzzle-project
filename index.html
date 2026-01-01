@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Puzzle Game</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  background: #000;
+  color: #bfffff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+}
+
+.hidden { display: none; }
+
+.center {
+  text-align: center;
+}
+
+h1 {
+  text-shadow: 0 0 15px #00eaff;
+}
+
+button {
+  margin: 10px;
+  padding: 12px 30px;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #00eaff;
+  font-weight: bold;
+}
+
+#message {
+  font-size: 22px;
+  margin-top: 15px;
+}
+
+#welcome {
+  font-size: 60px;
+  animation: shrink 1.5s ease forwards;
+}
+
+@keyframes shrink {
+  from { transform: scale(1.5); }
+  to { transform: scale(1); }
+}
+
+/* GAME */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 90px);
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.card {
+  width: 90px;
+  height: 90px;
+  perspective: 600px;
+  cursor: pointer;
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.5s;
+}
+
+.card.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.card-front {
+  background: #111;
+  box-shadow: 0 0 12px #00eaff;
+}
+
+.card-back {
+  background: #00eaff;
+  color: black;
+  font-size: 36px;
+  transform: rotateY(180deg);
+}
+
+.card.matched {
+  visibility: hidden;
+}
+</style>
+</head>
+
+<body>
+
+<!-- START SCREEN -->
+<div id="start" class="center">
+  <h1>Puzzle Game</h1>
+  <p>Mau main?</p>
+  <button onclick="play()">MAIN</button>
+  <button onclick="noPlay()">TIDAK</button>
+  <div id="message"></div>
+</div>
+
+<!-- WELCOME -->
+<div id="welcomeScreen" class="center hidden">
+  <div id="welcome">SELAMAT BERMAIN!</div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="center hidden">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- END -->
+<div id="end" class="center hidden">
+  <h1>Terima kasih sudah bermain!</h1>
+</div>
+
+<script>
+const icons = ["💙","💙","🔥","🔥","⭐","⭐","🎮","🎮","⚡","⚡","🎯","🎯","💎","💎","👑","👑"];
+let first = null;
+let second = null;
+let lock = false;
+let matchedCount = 0;
+
+const grid = document.getElementById("grid");
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function play() {
+  document.getElementById("message").innerText = "Mohon tunggu beberapa detik!";
+  
+  setTimeout(() => {
+    document.getElementById("start").classList.add("hidden");
+    document.getElementById("welcomeScreen").classList.remove("hidden");
+
+    setTimeout(() => {
+      document.getElementById("welcomeScreen").classList.add("hidden");
+      document.getElementById("game").classList.remove("hidden");
+      startGame();
+    }, 1500);
+
+  }, 5000);
+}
+
+function noPlay() {
+  document.getElementById("message").innerText = "Terima kasih!";
+}
+
+function startGame() {
+  grid.innerHTML = "";
+  first = second = null;
+  lock = false;
+  matchedCount = 0;
+
+  shuffle([...icons]).forEach(icon => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front"></div>
+        <div class="card-back">${icon}</div>
+      </div>
+    `;
+    card.onclick = () => flip(card, icon);
+    grid.appendChild(card);
+  });
+}
+
+function flip(card, icon) {
+  if (lock || card === first?.card || card.classList.contains("matched")) return;
+
+  card.classList.add("flipped");
+
+  if (!first) {
+    first = { card, icon };
+  } else {
+    second = { card, icon };
+    check();
+  }
+}
+
+function check() {
+  lock = true;
+
+  if (first.icon === second.icon) {
+    setTimeout(() => {
+      first.card.classList.add("matched");
+      second.card.classList.add("matched");
+      matchedCount += 2;
+      reset();
+
+      if (matchedCount === icons.length) {
+        endGame();
+      }
+    }, 400);
+  } else {
+    setTimeout(() => {
+      first.card.classList.remove("flipped");
+      second.card.classList.remove("flipped");
+      reset();
+    }, 900);
+  }
+}
+
+function reset() {
+  first = second = null;
+  lock = false;
+}
+
+function endGame() {
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+
+  setTimeout(() => {
+    document.getElementById("end").classList.add("hidden");
+    document.getElementById("start").classList.remove("hidden");
+    document.getElementById("message").innerText = "";
+  }, 3000);
+}
+</script>
+
+</body>
+  </html>
